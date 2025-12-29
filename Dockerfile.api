@@ -1,0 +1,37 @@
+FROM python:3.12-slim
+
+# Avoid Python buffering issues
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Set working directory
+WORKDIR /app
+
+# System dependencies (TensorFlow needs some)
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first (better cache)
+COPY requirements/requirements_api.txt ./requirements_api.txt
+COPY requirements/requirements_utils.txt ./requirements_utils.txt
+COPY requirements/requirements_data.txt ./requirements_data.txt
+COPY requirements/requirements_model.txt ./requirements_model.txt
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir \
+        -r requirements_api.txt \
+        -r requirements_utils.txt \
+        -r requirements_data.txt \
+        -r requirements_model.txt
+
+# Copy source code
+COPY src ./src
+
+# Expose API port
+EXPOSE 8000
+
+# Start FastAPI with Uvicorn
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
